@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+
+{% block title %}Book Catalog &middot; Community Library Hub{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <div class="section-header" style="margin-bottom: 0;">
+      <div>
+        <h1>Academic Book Catalog</h1>
+        <p>Search and filter {{ total_results }} community-listed book{{ total_results|pluralize }}.</p>
+      </div>
+      <a href="{% url 'books:book_create' %}" class="btn btn-primary">+ List a Book</a>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <form method="get" action="{% url 'books:catalog' %}" class="filter-panel">
+    <div class="filter-grid">
+      <div>
+        <label for="id_q" class="form-label">Search</label>
+        <input
+          type="search"
+          id="id_q"
+          name="q"
+          value="{{ query }}"
+          class="form-input"
+          placeholder="Title, author, ISBN, keyword..."
+        >
+      </div>
+
+      <div>
+        <label for="id_category" class="form-label">Category</label>
+        <select id="id_category" name="category" class="form-input">
+          <option value="">All Categories</option>
+          {% for val, label in categories %}
+            <option value="{{ val }}" {% if selected_category == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label for="id_availability" class="form-label">Status</label>
+        <select id="id_availability" name="availability" class="form-input">
+          <option value="">All Statuses</option>
+          {% for val, label in availabilities %}
+            <option value="{{ val }}" {% if selected_availability == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label for="id_exchange_type" class="form-label">Exchange</label>
+        <select id="id_exchange_type" name="exchange_type" class="form-input">
+          <option value="">All Types</option>
+          {% for val, label in exchange_types %}
+            <option value="{{ val }}" {% if selected_exchange_type == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label for="id_sort" class="form-label">Sort By</label>
+        <select id="id_sort" name="sort" class="form-input">
+          <option value="newest" {% if selected_sort == 'newest' %}selected{% endif %}>Newest First</option>
+          <option value="oldest" {% if selected_sort == 'oldest' %}selected{% endif %}>Oldest First</option>
+          <option value="title" {% if selected_sort == 'title' %}selected{% endif %}>Title (A-Z)</option>
+          <option value="author" {% if selected_sort == 'author' %}selected{% endif %}>Author (A-Z)</option>
+        </select>
+      </div>
+
+      <div class="inline-actions">
+        <button type="submit" class="btn btn-primary">Filter</button>
+        {% if query or selected_category or selected_availability or selected_exchange_type or selected_sort != 'newest' %}
+          <a href="{% url 'books:catalog' %}" class="btn btn-outline">Reset</a>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+
+  {% if page_obj.object_list %}
+    <div class="books-grid">
+      {% for book in page_obj.object_list %}
+        {% include 'books/partials/_book_card.html' with book=book %}
+      {% endfor %}
+    </div>
+
+    {% if page_obj.has_other_pages %}
+      <nav class="pagination" aria-label="Catalog pagination">
+        {% if page_obj.has_previous %}
+          <a class="page-link" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}">&laquo; Previous</a>
+        {% endif %}
+
+        {% for num in page_obj.paginator.page_range %}
+          {% if num == page_obj.number %}
+            <span class="page-link active">{{ num }}</span>
+          {% elif num >= page_obj.number|add:'-2' and num <= page_obj.number|add:'2' %}
+            <a class="page-link" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ num }}">{{ num }}</a>
+          {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+          <a class="page-link" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}">Next &raquo;</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="empty-state">
+      <h3>No matching books found</h3>
+      <p>Try clearing your search filters or be the first to list a book in this category.</p>
+      <div class="inline-actions" style="justify-content: center; margin-top: 1rem;">
+        <a href="{% url 'books:catalog' %}" class="btn btn-outline">Clear Filters</a>
+        <a href="{% url 'books:book_create' %}" class="btn btn-primary">List a Book</a>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

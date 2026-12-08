@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete "{{ book.title }}" &middot; Community Library Hub{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="auth-shell panel">
+    <h1 style="margin: 0 0 0.5rem; font-size: 1.5rem;">Remove Book Listing?</h1>
+    <p style="color: var(--text-muted); margin: 0 0 1.25rem;">
+      Are you sure you want to permanently delete
+      <strong>"{{ book.title }}"</strong> by {{ book.author }}?
+      Any pending or historical requests for this listing will also be removed.
+    </p>
+    <form method="post" class="inline-actions">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-danger">Yes, Delete Listing</button>
+      <a href="{% url 'books:book_detail' book.pk %}" class="btn btn-outline">Cancel</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

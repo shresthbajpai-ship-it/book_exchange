@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ member.username }} &middot; Member Profile{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <div style="display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap;">
+      {% if profile.avatar %}
+        <img src="{{ profile.avatar.url }}" alt="{{ member.username }}" class="avatar-lg">
+      {% else %}
+        <div class="avatar-lg">{{ member.username|first|upper }}</div>
+      {% endif %}
+      <div>
+        <h1 style="margin: 0;">{{ member.get_full_name|default:member.username }}</h1>
+        <p style="margin: 0.2rem 0 0; color: var(--text-muted);">
+          @{{ member.username }} &middot; Member since {{ member.date_joined|date:"M Y" }}
+        </p>
+        {% if profile.bio %}
+          <p style="margin: 0.55rem 0 0; max-width: 680px;">{{ profile.bio }}</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Books Listed by @{{ member.username }} ({{ listings|length }})</h2>
+    </div>
+    {% if user == member %}
+      <a href="{% url 'books:profile' %}" class="btn btn-outline btn-sm">Edit My Profile</a>
+    {% endif %}
+  </div>
+
+  {% if listings %}
+    <div class="books-grid">
+      {% for book in listings %}
+        {% include 'books/partials/_book_card.html' with book=book %}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No books listed yet</h3>
+      <p>@{{ member.username }} hasn't shared any books yet.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

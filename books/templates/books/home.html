@@ -1,0 +1,203 @@
+{% extends 'base.html' %}
+
+{% block title %}Community Library &amp; Book Exchange Hub{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <span class="hero-pill">Academic Book Sharing Network</span>
+      <h1>Share Knowledge, Exchange Textbooks, Empower Your Campus.</h1>
+      <p class="hero-lead">
+        Discover peer-shared academic books, request short-term loans or swaps, and give
+        your textbooks a second life across your university community.
+      </p>
+
+      <form action="{% url 'books:catalog' %}" method="get" class="hero-search" role="search">
+        <input
+          type="search"
+          name="q"
+          placeholder="Search by book title, author, ISBN, or subject..."
+          aria-label="Search books"
+        >
+        <button type="submit" class="btn btn-primary">Search</button>
+      </form>
+
+      <div class="hero-ctas">
+        <a href="{% url 'books:catalog' %}" class="btn btn-hero-light btn-lg">Browse Books</a>
+        <a href="{% url 'books:book_create' %}" class="btn btn-hero-outline btn-lg">List a Book</a>
+      </div>
+    </div>
+
+    <div class="hero-stats-panel">
+      <h2 class="hero-stats-title">Live Library Snapshot</h2>
+      <div class="hero-stats-grid">
+        <div class="hero-stat-box">
+          <span class="hero-stat-value">{{ stats.available_count }}</span>
+          <span class="hero-stat-label">Available Books</span>
+        </div>
+        <div class="hero-stat-box">
+          <span class="hero-stat-value">{{ stats.reserved_count }}</span>
+          <span class="hero-stat-label">Reserved Books</span>
+        </div>
+        <div class="hero-stat-box">
+          <span class="hero-stat-value">{{ stats.borrowed_count }}</span>
+          <span class="hero-stat-label">Borrowed Books</span>
+        </div>
+        <div class="hero-stat-box">
+          <span class="hero-stat-value">{{ stats.total_books }}</span>
+          <span class="hero-stat-label">Total Listings</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-card-value">{{ stats.available_count }}</span>
+        <span class="stat-card-label">Ready to Borrow / Swap</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-card-value">{{ stats.reserved_count }}</span>
+        <span class="stat-card-label">Currently Reserved</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-card-value">{{ stats.borrowed_count }}</span>
+        <span class="stat-card-label">Active Borrows</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-card-value">{{ stats.members_count }}</span>
+        <span class="stat-card-label">Community Members</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">Featured Academic Books</h2>
+        <p class="section-subtitle">Curated high-demand textbooks and reference guides shared by peers.</p>
+      </div>
+      <a href="{% url 'books:catalog' %}" class="btn btn-outline btn-sm">View Full Catalog &rarr;</a>
+    </div>
+
+    {% if featured_books %}
+      <div class="books-grid books-grid-4">
+        {% for book in featured_books %}
+          {% include 'books/partials/_book_card.html' with book=book %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>No featured books yet</h3>
+        <p>Be the first to list an academic book in the community library.</p>
+        <a href="{% url 'books:book_create' %}" class="btn btn-primary">List a Book</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">Recently Added Books</h2>
+        <p class="section-subtitle">Fresh listings added by fellow students and faculty members.</p>
+      </div>
+      <a href="{% url 'books:catalog' %}?sort=newest" class="btn btn-outline btn-sm">Explore All &rarr;</a>
+    </div>
+
+    {% if recent_books %}
+      <div class="books-grid">
+        {% for book in recent_books %}
+          {% include 'books/partials/_book_card.html' with book=book %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>Library catalog is empty</h3>
+        <p>Add your first textbook to kick-start the exchange hub.</p>
+      </div>
+    {% endif %}
+
+    {% if category_stats %}
+      <div style="margin-top: 2.25rem;">
+        <h3 style="margin: 0 0 0.9rem; font-size: 1.1rem;">Browse by Subject</h3>
+        <div class="category-pills">
+          {% for cat in category_stats %}
+            <a href="{% url 'books:catalog' %}?category={{ cat.category|urlencode }}" class="category-pill-link">
+              <span>{{ cat.category }}</span>
+              <span class="nav-badge">{{ cat.total }}</span>
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">How It Works</h2>
+        <p class="section-subtitle">Four simple steps to borrow, swap, or lend academic resources.</p>
+      </div>
+    </div>
+
+    <div class="features-grid">
+      <div class="info-card">
+        <div class="step-number">1</div>
+        <h3>Create &amp; List</h3>
+        <p>Register your campus profile and list textbooks with ISBN, edition, copies, and exchange mode.</p>
+      </div>
+      <div class="info-card">
+        <div class="step-number">2</div>
+        <h3>Search &amp; Filter</h3>
+        <p>Find books by title, author, ISBN, category, or availability status in the searchable catalog.</p>
+      </div>
+      <div class="info-card">
+        <div class="step-number">3</div>
+        <h3>Send Request</h3>
+        <p>Submit a Borrow, Swap, or Inquiry message directly to the book owner from the listing page.</p>
+      </div>
+      <div class="info-card">
+        <div class="step-number">4</div>
+        <h3>Approve &amp; Exchange</h3>
+        <p>Owners approve requests in their dashboard, exchange contact details, and track book status.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">Benefits of Exchanging Academic Resources</h2>
+        <p class="section-subtitle">Why campuses thrive with peer-to-peer textbook sharing.</p>
+      </div>
+    </div>
+
+    <div class="benefits-grid">
+      <div class="info-card">
+        <h3>Significant Cost Savings</h3>
+        <p>Access expensive graduate monographs, lab manuals, and reference editions without purchasing every semester.</p>
+      </div>
+      <div class="info-card">
+        <h3>Sustainable Campus Culture</h3>
+        <p>Keep printed textbooks circulating across cohorts instead of sitting idle on shelves after exams.</p>
+      </div>
+      <div class="info-card">
+        <h3>Peer Knowledge Network</h3>
+        <p>Connect directly with seniors and peers in your discipline who already completed the coursework.</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

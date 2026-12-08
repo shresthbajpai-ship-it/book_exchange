@@ -1,0 +1,24 @@
+databases:
+  - name: book_exchange_db
+    databaseName: book_exchange
+    user: book_exchange_user
+    plan: free
+
+services:
+  - type: web
+    name: community-library-hub
+    runtime: python
+    plan: free
+    buildCommand: "bash build.sh"
+    startCommand: "gunicorn book_exchange.wsgi:application"
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.6"
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: book_exchange_db
+          property: connectionString

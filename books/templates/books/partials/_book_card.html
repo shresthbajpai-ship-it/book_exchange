@@ -1,0 +1,40 @@
+<article class="book-card">
+  <a href="{% url 'books:book_detail' book.pk %}" class="book-cover-wrap">
+    {% if book.cover_image %}
+      <img src="{{ book.cover_image.url }}" alt="{{ book.title }} cover" class="book-cover-img">
+    {% else %}
+      <div class="book-cover-placeholder">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+        </svg>
+        <span>{{ book.title }}</span>
+      </div>
+    {% endif %}
+    <span class="book-status-overlay badge badge-{{ book.availability_status|lower }}">
+      {{ book.availability_status }}
+    </span>
+  </a>
+
+  <div class="book-card-body">
+    <div class="book-meta-top">
+      <span class="category-chip">{{ book.category }}</span>
+      <span class="exchange-chip">{{ book.exchange_type }}</span>
+    </div>
+
+    <h3 class="book-title">
+      <a href="{% url 'books:book_detail' book.pk %}">{{ book.title }}</a>
+    </h3>
+    <p class="book-author">by {{ book.author }}{% if book.edition %} &middot; {{ book.edition }}{% endif %}</p>
+
+    {% if book.isbn %}
+      <div class="book-isbn">ISBN: {{ book.isbn }}</div>
+    {% endif %}
+
+    <div class="book-card-footer">
+      <a href="{% url 'books:public_profile' book.owner.username %}" class="owner-link">
+        Owner: @{{ book.owner.username }}
+      </a>
+      <a href="{% url 'books:book_detail' book.pk %}" class="btn btn-secondary btn-sm">View</a>
+    </div>
+  </div>
+</article>

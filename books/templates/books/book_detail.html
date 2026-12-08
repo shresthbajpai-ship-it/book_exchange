@@ -1,0 +1,231 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ book.title }} &middot; Community Library Hub{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div style="margin-top: 1.5rem;">
+    <a href="{% url 'books:catalog' %}" class="btn btn-ghost btn-sm">&larr; Back to Catalog</a>
+  </div>
+
+  <div class="detail-layout">
+    <div>
+      <div class="detail-cover-card">
+        {% if book.cover_image %}
+          <img src="{{ book.cover_image.url }}" alt="{{ book.title }} cover" class="detail-cover-img">
+        {% else %}
+          <div class="book-cover-placeholder" style="aspect-ratio: 3 / 4;">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+            </svg>
+            <span style="font-size: 1.15rem;">{{ book.title }}</span>
+          </div>
+        {% endif %}
+      </div>
+
+      {% if is_owner %}
+        <div class="panel" style="margin-top: 1rem;">
+          <h3 style="margin: 0 0 0.75rem; font-size: 1rem;">Owner Controls</h3>
+          <div class="inline-actions" style="margin-bottom: 0.85rem;">
+            <a href="{% url 'books:book_edit' book.pk %}" class="btn btn-secondary btn-sm">Edit Listing</a>
+            <a href="{% url 'books:book_delete' book.pk %}" class="btn btn-danger btn-sm">Delete</a>
+          </div>
+          <form method="post" action="{% url 'books:book_update_status' book.pk %}" class="inline-actions">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'books:book_detail' book.pk %}">
+            <select name="availability_status" class="form-input" style="flex: 1;" aria-label="Availability status">
+              {% for val, label in book.AVAILABILITY_CHOICES %}
+                <option value="{{ val }}" {% if book.availability_status == val %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Update Status</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+
+    <div>
+      <div class="panel">
+        <div class="book-meta-top" style="margin-bottom: 0.75rem;">
+          <span class="category-chip">{{ book.category }}</span>
+          <span class="badge badge-{{ book.availability_status|lower }}">{{ book.availability_status }}</span>
+        </div>
+
+        <h1 style="margin: 0 0 0.35rem; font-size: 1.9rem; line-height: 1.2;">{{ book.title }}</h1>
+        <p style="margin: 0 0 1rem; color: var(--text-muted); font-size: 1.04rem;">
+          by <strong>{{ book.author }}</strong>
+        </p>
+
+        <dl class="detail-meta-list">
+          <div class="detail-meta-item">
+            <dt>ISBN</dt>
+            <dd>{{ book.isbn|default:"Not provided" }}</dd>
+          </div>
+          <div class="detail-meta-item">
+            <dt>Edition</dt>
+            <dd>{{ book.edition|default:"Standard Edition" }}</dd>
+          </div>
+          <div class="detail-meta-item">
+            <dt>Exchange Type</dt>
+            <dd>{{ book.exchange_type }}</dd>
+          </div>
+          <div class="detail-meta-item">
+            <dt>Copies Available</dt>
+            <dd>{{ book.copies_count }}</dd>
+          </div>
+          <div class="detail-meta-item">
+            <dt>Listed On</dt>
+            <dd>{{ book.created_at|date:"M d, Y" }}</dd>
+          </div>
+          <div class="detail-meta-item">
+            <dt>Last Updated</dt>
+            <dd>{{ book.updated_at|date:"M d, Y" }}</dd>
+          </div>
+        </dl>
+
+        <h2 style="font-size: 1.1rem; margin: 1.25rem 0 0.45rem;">Description &amp; Condition</h2>
+        <p style="margin: 0; white-space: pre-line; color: var(--text);">{{ book.description }}</p>
+
+        <div class="owner-box">
+          {% if owner_profile.avatar %}
+            <img src="{{ owner_profile.avatar.url }}" alt="{{ book.owner.username }}" class="avatar-md">
+          {% else %}
+            <div class="avatar-md">{{ book.owner.username|first|upper }}</div>
+          {% endif %}
+          <div style="flex: 1;">
+            <div style="font-weight: 700;">
+              Listed by
+              <a href="{% url 'books:public_profile' book.owner.username %}">
+                {{ book.owner.get_full_name|default:book.owner.username }} (@{{ book.owner.username }})
+              </a>
+            </div>
+            {% if owner_profile.bio %}
+              <div style="font-size: 0.87rem; color: var(--text-muted);">{{ owner_profile.bio|truncatechars:120 }}</div>
+            {% endif %}
+            {% if has_approved_request or is_owner %}
+              {% if owner_profile.contact_info %}
+                <div style="font-size: 0.88rem; margin-top: 0.3rem; color: var(--green-dark);">
+                  <strong>Contact Info:</strong> {{ owner_profile.contact_info }}
+                </div>
+              {% endif %}
+            {% endif %}
+          </div>
+          <a href="{% url 'books:public_profile' book.owner.username %}" class="btn btn-outline btn-sm">Profile</a>
+        </div>
+
+        {% if not is_owner %}
+          <div style="margin-top: 1.5rem; padding-top: 1.35rem; border-top: 1px solid var(--border);">
+            <h2 style="font-size: 1.15rem; margin: 0 0 0.75rem;">Request This Book</h2>
+
+            {% if not user.is_authenticated %}
+              <div class="alert alert-info" style="margin: 0;">
+                <span>Sign in to send a borrow, swap, or inquiry request to the owner.</span>
+                <a href="{% url 'books:login' %}?next={{ request.path }}" class="btn btn-primary btn-sm">Sign In</a>
+              </div>
+            {% elif existing_pending %}
+              <div class="alert alert-warning" style="margin: 0;">
+                <span>
+                  You already have a <strong>Pending {{ existing_pending.request_type }}</strong> request
+                  submitted on {{ existing_pending.created_at|date:"M d, Y" }}.
+                </span>
+                <a href="{% url 'books:dashboard' %}#sent-requests" class="btn btn-outline btn-sm">Manage in Dashboard</a>
+              </div>
+            {% else %}
+              {% if book.availability_status != 'Available' %}
+                <div class="alert alert-warning" style="margin-bottom: 1rem;">
+                  <span>This book is currently marked <strong>{{ book.availability_status }}</strong>. You can still send an Inquiry or waitlist request.</span>
+                </div>
+              {% endif %}
+
+              <form method="post">
+                {% csrf_token %}
+                <div class="form-group">
+                  <label for="{{ request_form.request_type.id_for_label }}" class="form-label">Request Type</label>
+                  {{ request_form.request_type }}
+                  {{ request_form.request_type.errors }}
+                </div>
+                <div class="form-group">
+                  <label for="{{ request_form.message.id_for_label }}" class="form-label">Message to Owner</label>
+                  {{ request_form.message }}
+                  {{ request_form.message.errors }}
+                </div>
+                <button type="submit" class="btn btn-primary">Send Request</button>
+              </form>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+
+      {% if is_owner %}
+        <div class="panel" style="margin-top: 1.5rem;">
+          <h2 style="font-size: 1.15rem; margin: 0 0 0.85rem;">Incoming Requests for This Book ({{ incoming_requests|length }})</h2>
+          {% if incoming_requests %}
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Requester</th>
+                    <th>Type</th>
+                    <th>Message</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for req in incoming_requests %}
+                    <tr>
+                      <td>
+                        <a href="{% url 'books:public_profile' req.requester.username %}">@{{ req.requester.username }}</a>
+                      </td>
+                      <td>{{ req.request_type }}</td>
+                      <td>{{ req.message }}</td>
+                      <td><span class="badge badge-{{ req.status|lower }}">{{ req.status }}</span></td>
+                      <td>
+                        {% if req.status == 'Pending' %}
+                          <div class="inline-actions">
+                            <form method="post" action="{% url 'books:request_respond' req.pk %}">
+                              {% csrf_token %}
+                              <input type="hidden" name="action" value="approve">
+                              <input type="hidden" name="next" value="{% url 'books:book_detail' book.pk %}">
+                              <button type="submit" class="btn btn-primary btn-sm">Approve</button>
+                            </form>
+                            <form method="post" action="{% url 'books:request_respond' req.pk %}">
+                              {% csrf_token %}
+                              <input type="hidden" name="action" value="reject">
+                              <input type="hidden" name="next" value="{% url 'books:book_detail' book.pk %}">
+                              <button type="submit" class="btn btn-outline btn-sm">Reject</button>
+                            </form>
+                          </div>
+                        {% else %}
+                          <span style="color: var(--text-muted); font-size: 0.85rem;">Processed</span>
+                        {% endif %}
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p style="margin: 0; color: var(--text-muted);">No requests have been submitted for this book yet.</p>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if related_books %}
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">More in {{ book.category }}</h2>
+        </div>
+      </div>
+      <div class="books-grid">
+        {% for item in related_books %}
+          {% include 'books/partials/_book_card.html' with book=item %}
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

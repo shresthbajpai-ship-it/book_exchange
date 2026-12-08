@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block title %}Sign In &middot; Community Library Hub{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="auth-shell panel">
+    <h1 style="margin: 0 0 0.3rem; font-size: 1.65rem;">Welcome Back</h1>
+    <p style="margin: 0 0 1.25rem; color: var(--text-muted);">
+      Sign in to manage your book listings, requests, and campus profile.
+    </p>
+
+    <form method="post">
+      {% csrf_token %}
+      {% if request.GET.next %}
+        <input type="hidden" name="next" value="{{ request.GET.next }}">
+      {% endif %}
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-error" style="margin-bottom: 1rem;">
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      <div class="form-group">
+        <label for="{{ form.username.id_for_label }}" class="form-label">Username</label>
+        {{ form.username }}
+        {{ form.username.errors }}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.password.id_for_label }}" class="form-label">Password</label>
+        {{ form.password }}
+        {{ form.password.errors }}
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.4rem;">
+        Sign In
+      </button>
+    </form>
+
+    <p style="margin: 1.25rem 0 0; text-align: center; font-size: 0.9rem; color: var(--text-muted);">
+      New to the hub? <a href="{% url 'books:register' %}">Create an account</a>.
+    </p>
+  </div>
+</div>
+{% endblock %}

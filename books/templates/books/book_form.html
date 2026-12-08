@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ page_title }} &middot; Community Library Hub{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="form-shell panel">
+    <div style="margin-bottom: 1.25rem;">
+      <h1 style="margin: 0 0 0.25rem; font-size: 1.65rem;">{{ page_title }}</h1>
+      <p style="margin: 0; color: var(--text-muted);">
+        Provide accurate academic details so peers can discover and request your book.
+      </p>
+    </div>
+
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="alert alert-error" style="margin-bottom: 1rem;">
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="{{ form.title.id_for_label }}" class="form-label">Book Title *</label>
+          {{ form.title }}
+          {{ form.title.errors }}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.author.id_for_label }}" class="form-label">Author *</label>
+          {{ form.author }}
+          {{ form.author.errors }}
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="{{ form.isbn.id_for_label }}" class="form-label">ISBN</label>
+          {{ form.isbn }}
+          <small class="form-help">{{ form.isbn.help_text }}</small>
+          {{ form.isbn.errors }}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.edition.id_for_label }}" class="form-label">Edition</label>
+          {{ form.edition }}
+          {{ form.edition.errors }}
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="{{ form.category.id_for_label }}" class="form-label">Academic Category *</label>
+          {{ form.category }}
+          {{ form.category.errors }}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.copies_count.id_for_label }}" class="form-label">Number of Copies *</label>
+          {{ form.copies_count }}
+          {{ form.copies_count.errors }}
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="{{ form.availability_status.id_for_label }}" class="form-label">Availability Status *</label>
+          {{ form.availability_status }}
+          {{ form.availability_status.errors }}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.exchange_type.id_for_label }}" class="form-label">Exchange Type *</label>
+          {{ form.exchange_type }}
+          {{ form.exchange_type.errors }}
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.description.id_for_label }}" class="form-label">Description *</label>
+        {{ form.description }}
+        {{ form.description.errors }}
+      </div>
+
+      <div class="form-group">
+        <label for="{{ form.cover_image.id_for_label }}" class="form-label">Cover Image (Optional)</label>
+        <input
+          type="file"
+          name="{{ form.cover_image.name }}"
+          id="{{ form.cover_image.id_for_label }}"
+          accept="image/*"
+          class="form-input form-file"
+          data-preview-target="coverPreview"
+        >
+        {% if is_edit and book.cover_image %}
+          <small class="form-help">Current cover image is shown below. Upload a new file to replace it.</small>
+          <div class="image-preview-box">
+            <img id="coverPreview" src="{{ book.cover_image.url }}" alt="Cover preview">
+          </div>
+        {% else %}
+          <div class="image-preview-box">
+            <img id="coverPreview" src="" alt="Cover preview" style="display: none;">
+          </div>
+        {% endif %}
+        {{ form.cover_image.errors }}
+      </div>
+
+      <div class="inline-actions" style="margin-top: 1.25rem;">
+        <button type="submit" class="btn btn-primary">{{ submit_label }}</button>
+        {% if is_edit %}
+          <a href="{% url 'books:book_detail' book.pk %}" class="btn btn-outline">Cancel</a>
+        {% else %}
+          <a href="{% url 'books:catalog' %}" class="btn btn-outline">Cancel</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

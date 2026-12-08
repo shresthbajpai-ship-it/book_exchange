@@ -1,0 +1,245 @@
+{% extends 'base.html' %}
+
+{% block title %}My Dashboard &middot; Community Library Hub{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <div class="section-header" style="margin-bottom: 0;">
+      <div>
+        <h1>Member Dashboard</h1>
+        <p>Manage your book listings, approve incoming requests, and track your borrows or swaps.</p>
+      </div>
+      <div class="inline-actions">
+        <a href="{% url 'books:profile' %}" class="btn btn-outline">Edit Profile</a>
+        <a href="{% url 'books:book_create' %}" class="btn btn-primary">+ List a Book</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span class="stat-card-value">{{ summary.listed_total }}</span>
+      <span class="stat-card-label">My Listed Books</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-card-value">{{ summary.available_total }}</span>
+      <span class="stat-card-label">Currently Available</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-card-value">{{ summary.incoming_pending }}</span>
+      <span class="stat-card-label">Pending Incoming Requests</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-card-value">{{ summary.sent_approved }}</span>
+      <span class="stat-card-label">Approved My Requests</span>
+    </div>
+  </div>
+
+  <div class="tabs-bar" role="tablist">
+    <button type="button" class="tab-btn active" data-tab-target="my-listings">
+      My Book Listings ({{ my_books|length }})
+    </button>
+    <button type="button" class="tab-btn" data-tab-target="incoming-requests">
+      Incoming Requests
+      {% if summary.incoming_pending %}
+        <span class="nav-badge">{{ summary.incoming_pending }}</span>
+      {% endif %}
+    </button>
+    <button type="button" class="tab-btn" data-tab-target="sent-requests">
+      My Sent Requests ({{ sent_requests|length }})
+    </button>
+  </div>
+
+  <!-- Tab 1: My Book Listings -->
+  <div class="tab-pane active" data-tab-pane="my-listings">
+    {% if my_books %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Book</th>
+              <th>Category</th>
+              <th>Exchange</th>
+              <th>Status</th>
+              <th>Pending</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for book in my_books %}
+              <tr>
+                <td>
+                  <strong><a href="{% url 'books:book_detail' book.pk %}">{{ book.title }}</a></strong>
+                  <div style="font-size: 0.82rem; color: var(--text-muted);">
+                    by {{ book.author }}{% if book.isbn %} &middot; ISBN: {{ book.isbn }}{% endif %}
+                  </div>
+                </td>
+                <td>{{ book.category }}</td>
+                <td>{{ book.exchange_type }} ({{ book.copies_count }})</td>
+                <td>
+                  <span class="badge badge-{{ book.availability_status|lower }}">{{ book.availability_status }}</span>
+                </td>
+                <td>
+                  {% if book.pending_count %}
+                    <span class="nav-badge">{{ book.pending_count }}</span>
+                  {% else %}
+                    0
+                  {% endif %}
+                </td>
+                <td>
+                  <div class="inline-actions">
+                    <form method="post" action="{% url 'books:book_update_status' book.pk %}" class="inline-actions">
+                      {% csrf_token %}
+                      <select name="availability_status" class="form-input" style="padding: 0.3rem 0.5rem; font-size: 0.82rem; width: auto;" aria-label="Change status for {{ book.title }}">
+                        {% for val, label in book.AVAILABILITY_CHOICES %}
+                          <option value="{{ val }}" {% if book.availability_status == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                      </select>
+                      <button type="submit" class="btn btn-outline btn-sm">Set</button>
+                    </form>
+                    <a href="{% url 'books:book_edit' book.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+                    <a href="{% url 'books:book_delete' book.pk %}" class="btn btn-danger btn-sm">Delete</a>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>You haven't listed any books yet</h3>
+        <p>Share textbooks or reference books you are no longer using this semester.</p>
+        <a href="{% url 'books:book_create' %}" class="btn btn-primary">List Your First Book</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Tab 2: Incoming Requests -->
+  <div class="tab-pane" data-tab-pane="incoming-requests">
+    {% if incoming_requests %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Book</th>
+              <th>Requester</th>
+              <th>Type</th>
+              <th>Message</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for req in incoming_requests %}
+              <tr>
+                <td>
+                  <a href="{% url 'books:book_detail' req.book.pk %}"><strong>{{ req.book.title }}</strong></a>
+                  <div style="font-size: 0.8rem; color: var(--text-muted);">{{ req.created_at|date:"M d, Y" }}</div>
+                </td>
+                <td>
+                  <a href="{% url 'books:public_profile' req.requester.username %}">@{{ req.requester.username }}</a>
+                  {% if req.requester.profile.contact_info %}
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">{{ req.requester.profile.contact_info }}</div>
+                  {% endif %}
+                </td>
+                <td>{{ req.request_type }}</td>
+                <td style="max-width: 300px;">{{ req.message }}</td>
+                <td><span class="badge badge-{{ req.status|lower }}">{{ req.status }}</span></td>
+                <td>
+                  {% if req.status == 'Pending' %}
+                    <div class="inline-actions">
+                      <form method="post" action="{% url 'books:request_respond' req.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="approve">
+                        <input type="hidden" name="next" value="{% url 'books:dashboard' %}#incoming-requests">
+                        <button type="submit" class="btn btn-primary btn-sm">Approve</button>
+                      </form>
+                      <form method="post" action="{% url 'books:request_respond' req.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="reject">
+                        <input type="hidden" name="next" value="{% url 'books:dashboard' %}#incoming-requests">
+                        <button type="submit" class="btn btn-outline btn-sm">Reject</button>
+                      </form>
+                    </div>
+                  {% else %}
+                    <span style="color: var(--text-muted); font-size: 0.84rem;">Updated {{ req.updated_at|date:"M d" }}</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>No incoming requests yet</h3>
+        <p>When community members request to borrow or swap your books, they will appear here.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Tab 3: Sent Requests -->
+  <div class="tab-pane" data-tab-pane="sent-requests">
+    {% if sent_requests %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Book</th>
+              <th>Owner</th>
+              <th>Type</th>
+              <th>Your Message</th>
+              <th>Status</th>
+              <th>Actions / Contact</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for req in sent_requests %}
+              <tr>
+                <td>
+                  <a href="{% url 'books:book_detail' req.book.pk %}"><strong>{{ req.book.title }}</strong></a>
+                  <div style="font-size: 0.8rem; color: var(--text-muted);">{{ req.created_at|date:"M d, Y" }}</div>
+                </td>
+                <td>
+                  <a href="{% url 'books:public_profile' req.book.owner.username %}">@{{ req.book.owner.username }}</a>
+                </td>
+                <td>{{ req.request_type }}</td>
+                <td style="max-width: 280px;">{{ req.message }}</td>
+                <td><span class="badge badge-{{ req.status|lower }}">{{ req.status }}</span></td>
+                <td>
+                  {% if req.status == 'Pending' %}
+                    <form method="post" action="{% url 'books:request_cancel' req.pk %}">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-outline btn-sm">Withdraw</button>
+                    </form>
+                  {% elif req.status == 'Approved' %}
+                    {% if req.book.owner.profile.contact_info %}
+                      <span style="font-size: 0.84rem; color: var(--green-dark); font-weight: 600;">
+                        Contact: {{ req.book.owner.profile.contact_info }}
+                      </span>
+                    {% else %}
+                      <span style="font-size: 0.84rem; color: var(--green-dark);">Approved! Check owner profile.</span>
+                    {% endif %}
+                  {% else %}
+                    <span style="color: var(--text-muted); font-size: 0.84rem;">Closed</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>No sent requests yet</h3>
+        <p>Browse the catalog to request textbooks for borrowing or swapping.</p>
+        <a href="{% url 'books:catalog' %}" class="btn btn-primary">Browse Catalog</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
