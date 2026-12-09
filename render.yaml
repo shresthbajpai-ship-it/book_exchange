@@ -13,7 +13,7 @@ services:
     startCommand: "gunicorn book_exchange.wsgi:application"
     envVars:
       - key: PYTHON_VERSION
-        value: "3.12.6"
+        value: "3.12.8"
       - key: DEBUG
         value: "False"
       - key: SECRET_KEY
